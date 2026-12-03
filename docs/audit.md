@@ -1,0 +1,12 @@
+# Original project audit
+
+| Area | Finding | Resolution |
+| --- | --- | --- |
+| Training data | `trainEmotions.csv` and `testEmotions.csv` were absent during the initial audit. The shipped `data/data/` contained a French–English translation corpus and 18 surname lists. | Use the original train and test CSVs now supplied in `dataset.zip`. The temporary public benchmark CSV was removed after the original splits were recovered. Keep all data out of version control. |
+| Embeddings | The training script referenced a machine-specific GloVe path. The predictor required a missing `word_to_vec_map.pickle`. | Add repeatable acquisition for the same GloVe family and dimension. Keep the trained vocabulary and its vectors in the checkpoint. |
+| Legacy weights | `ready_rnn.pkl` was present as a PyTorch archive. It was tied to the old recurrence and lacked its inference vocabulary. | Preserve the original artifact locally. Generate a new, versioned checkpoint for the refactored architecture. |
+| Execution | The training script contained notebook magics and demonstration cells, including a call that required IPython. TensorFlow, pandas, and character encoders added unused paths and dependencies. | Replace notebook-derived execution with CLI commands and lock the dependencies for Windows CUDA. |
+| Preprocessing | CSV rows were indexed positionally. Regex replacement depended on the pandas version, unknown-token handling varied across code paths, and exploratory prediction cells sometimes reused hidden state. | Validate named columns and share one tokenizer and vocabulary policy. Create independent recurrent states per tweet. |
+| Evaluation | The purported test confusion matrix sampled training examples. Random sampling with replacement and hard-coded denominators made the displayed accuracy unreliable. | Deduplicate before splitting. Select on validation macro F1 and score the complete holdout. Derive metrics and counts from actual labels and predictions. |
+| GPU | The original scripts built CPU tensors and had no CUDA checks. The machine had an NVIDIA driver and CUDA toolkit, with Python 3.14 available outside the default PATH. | Set up a workspace-local virtual environment with the CUDA 12.8 PyTorch wheel. Require real CUDA computations before training. |
+| Version control | The supplied directory had no Git metadata, dependency manifest, or ignore rules. | Add the lock, documentation, and ignore rules for raw data, local environments, weights, and generated runs. |
